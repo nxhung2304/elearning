@@ -6,6 +6,15 @@ class CoursesEntity < BaseEntity
   expose :level, documentation: { type: "String" }
   expose :price, documentation: { type: "String" }
   expose :total_lessons, documentation: { type: "Integer" }
+  expose :description, documentation: { type: "String" }
+
+  expose :enrolled do |course, options|
+    user = options[:current_user]
+
+    user.present? && course.enrollment_for(user).present?
+  end
+
+  expose :sections, using: SectionEntity, documentation: { type: "Array", desc: "List of sections" }
 
   expose :category do |course|
     { id: course.category.id, name: course.category.name }
