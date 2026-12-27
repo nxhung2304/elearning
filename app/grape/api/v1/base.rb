@@ -9,6 +9,7 @@ module Api
       mount Api::V1::CourseCategories
       mount Api::V1::Courses
       mount Api::V1::Auth
+      mount Api::V1::Enrollments
     end
   end
 end

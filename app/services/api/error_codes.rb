@@ -13,6 +13,8 @@ class Api::ErrorCodes
   RESET_TOKEN_INVALID   = "reset_token_invalid"
   RESET_TOKEN_EXPIRED   = "reset_token_expired"
   INTERNAL_ERROR        = "internal_error"
+  FORBIDDEN             = "forbidden"
+  NOT_FOUND             = "not_found"
 
   STATUSES = {
     INVALID_PARAMS => 422,
@@ -20,6 +22,8 @@ class Api::ErrorCodes
     TOKEN_MISSING => 400,
     TOKEN_INVALID => 401,
     REFRESH_TOKEN_INVALID => 401,
+    FORBIDDEN => 403,
+    NOT_FOUND => 404,
     OTP_RATE_LIMITED => 429,
     INTERNAL_ERROR => 500
   }.freeze

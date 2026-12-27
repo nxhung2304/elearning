@@ -51,6 +51,10 @@ make gen-migration  NAME=AddStatusToUsers FIELDS="status:integer"
 3. `specs/ERD.md` — schema database, relations
 4. `specs/issues/<number>-<title>.md` — issue detail nếu có
 
+## Work split
+
+- API for mobile: Claude writes CRUD endpoints (code, tests, real response samples); I review. For hard parts (access rules, signed media URLs, progress calculation, concurrency), stop and tell me what to decide or write myself.
+
 ## Architecture
 
 Rails 8.1 app với PostgreSQL, Solid Queue + Solid Cache + Solid Cable, Hotwire (Turbo + Stimulus). Asset pipeline dùng Propshaft + Importmap (không có Node/Webpack).

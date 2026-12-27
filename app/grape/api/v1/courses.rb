@@ -52,15 +52,13 @@ module Api
         params do
           requires :id, type: Integer, desc: "Course ID"
         end
-        route_param :id do
+        route_param :id, requirements: %r{[^/]+} do
         get do
           authenticate!
 
-          course = Course.includes(sections: :lessons).by_published.find_by(id: params[:id])
+          course = Course.includes(sections: :lessons).by_published.find_by!(id: params[:id])
 
-          error!({ error: "Course not found" }, 404) unless course
-
-          present course, with: V1::Entities::CourseDetailEntity
+          present course, with: CourseDetailEntity, current_user: current_user
         end
       end
       end
