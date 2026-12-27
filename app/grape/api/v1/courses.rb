@@ -47,6 +47,20 @@ module Api
             present_published_courses(course_filter_params)
           end
         end
+
+        desc "Return details of a specific course"
+        params do
+          requires :id, type: Integer, desc: "Course ID"
+        end
+        route_param :id, requirements: %r{[^/]+} do
+        get do
+          authenticate!
+
+          course = Course.includes(sections: :lessons).by_published.find_by!(id: params[:id])
+
+          present course, with: CourseDetailEntity, current_user: current_user
+        end
+      end
       end
     end
   end
