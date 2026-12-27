@@ -1,6 +1,6 @@
 ## **Status:**
 - Review: Approved
-- PR: #81 đã merge (2 endpoint) · PR tiếp theo cho lỗi user bị khoá: Todo
+- PR: #81 đã merge (2 endpoint) · PR cho lỗi user bị khoá: [#82](https://github.com/nxhung2304/elearning/pull/82) (draft, chưa merge)
 
 ## Metadata
 - **Title:** API: Course detail + Enroll (mobile Course detail)
