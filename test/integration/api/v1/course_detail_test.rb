@@ -31,6 +31,18 @@ class Api::V1::CourseDetailTest < ActionDispatch::IntegrationTest
     assert_equal "unauthorized", error_code
   end
 
+  %i[inactive suspended deleted].each do |status|
+    test "returns unauthorized for a valid token of a user who is #{status}" do
+      access_token = issue_access_token(@student)
+      @student.update!(status: status)
+
+      get "/api/v1/courses/#{@course.id}", headers: { "Authorization" => "Bearer #{access_token}" }
+
+      assert_response :unauthorized
+      assert_equal({ "errors" => [ { "code" => "unauthorized", "message" => "Unauthorized" } ] }, json)
+    end
+  end
+
   test "returns not found for a course that does not exist" do
     get_course(0)
 

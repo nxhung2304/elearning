@@ -1,0 +1,25 @@
+# Review #80: user bị khoá nhận 401 chuẩn
+
+**Tóm tắt:** 0 MUST, 0 SHOULD, 0 NIT. 0 giả định. 0 mục chờ xác nhận. 1 mục "Spec cần xem lại". 4 mục "Ngoài phạm vi". Số phát hiện theo nguồn: `review-branch` 0, `code-review` 0 (kèm 4 ghi chú có từ trước), `spec-review` 1.
+
+- Phạm vi: thay đổi đã stage so với `d429063` (`origin/main`).
+- Code chưa commit nên các nguồn review chạy ngay trong worktree có `specs/`, và được yêu cầu không đọc spec.
+- Chưa có PR lúc review nên không có mô tả PR để đối chiếu.
+
+Không có vấn đề nào cần sửa trên branch này (đã review qua review-branch + code-review + spec-review).
+
+## Spec cần xem lại
+
+### `reset_password` đổi kết quả với user bị khoá
+- **Nguồn:** `spec-review`
+- **File:** `app/grape/api/base.rb:34-40`, ảnh hưởng `app/grape/api/v1/auth.rb:127`
+- **Plan ghi:** "Sau khi sửa: nhận 200, mật khẩu đổi."
+- **Câu hỏi:** Plan chấp nhận user bị khoá gửi kèm access token và reset token hợp lệ thì đổi được mật khẩu. Code đúng như vậy. Quyết định này còn giữ không?
+- **Bối cảnh:** không gửi access token thì trước đây cũng đã đổi được mật khẩu, và user vẫn không đăng nhập được.
+
+## Ngoài phạm vi / không cần sửa
+Cả 4 mục có từ trước thay đổi này, lấy từ `code-review`, chưa tái hiện khi chạy thật.
+- `app/grape/api/base.rb:36`: user bị discard nhưng còn `active` vẫn gọi được API tới khi token hết hạn. App hiện không có chỗ nào discard user, nút xoá chỉ đổi trạng thái sang `deleted`.
+- `app/grape/api/base.rb:25`: lỗi 500 trả nguyên nội dung exception cho client.
+- `app/grape/api/v1/auth.rb` (sign-out): user bị khoá nhận 401 trước bước thu hồi, nên refresh token chưa bị thu hồi. Token dùng lại được nếu admin mở khoá trước khi hết hạn.
+- `app/grape/api/base.rb:36`: request gửi cả cookie web và Bearer token thì lấy user theo cookie. App mobile chỉ gửi token thì không bị ảnh hưởng.

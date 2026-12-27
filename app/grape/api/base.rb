@@ -32,7 +32,11 @@ module Api
       include Pagy::Backend
 
       def current_user
-        @current_user ||= env["warden"].authenticate(scope: :user)
+        catch(:warden) do
+          @current_user ||= env["warden"].authenticate(scope: :user)
+        end
+
+        @current_user
       end
 
       def authenticate!
