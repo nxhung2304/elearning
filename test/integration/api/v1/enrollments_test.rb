@@ -42,6 +42,21 @@ class Api::V1::EnrollmentsTest < ActionDispatch::IntegrationTest
     assert_equal "unauthorized", error_code
   end
 
+  %i[inactive suspended deleted].each do |status|
+    test "does not enroll a user who is #{status} and still has a valid token" do
+      access_token = issue_access_token(@student)
+      @student.update!(status: status)
+
+      assert_no_difference -> { Enrollment.count } do
+        post "/api/v1/courses/#{@course.id}/enrollments",
+             headers: { "Authorization" => "Bearer #{access_token}", "Accept" => "application/json" }
+      end
+
+      assert_response :unauthorized
+      assert_equal({ "errors" => [ { "code" => "unauthorized", "message" => "Unauthorized" } ] }, json)
+    end
+  end
+
   test "creates an active enrollment for a student" do
     assert_difference -> { Enrollment.count }, 1 do
       enroll(@course.id)

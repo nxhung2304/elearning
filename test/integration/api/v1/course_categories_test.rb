@@ -28,6 +28,16 @@ class Api::V1::CourseCategoriesTest < ActionDispatch::IntegrationTest
     assert_equal "unauthorized", json["errors"].first["code"]
   end
 
+  test "returns unauthorized for a valid token of a suspended user" do
+    access_token = issue_access_token(@user)
+    @user.update!(status: :suspended)
+
+    get CATEGORIES_PATH, headers: { "Authorization" => "Bearer #{access_token}" }
+
+    assert_response :unauthorized
+    assert_equal({ "errors" => [ { "code" => "unauthorized", "message" => "Unauthorized" } ] }, json)
+  end
+
   test "returns a flat list with id, name and parent_id" do
     parent = create(:course_category)
     child = create(:course_category, parent: parent)

@@ -232,6 +232,18 @@ class Api::V1::AuthTest < ActionDispatch::IntegrationTest
     assert_response :unauthorized
   end
 
+  test "sign_out with a valid access token of a suspended user returns unauthorized" do
+    user = create(:user)
+    access_token = issue_access_token(user)
+    refresh_token = issue_refresh_token(user)
+    user.update!(status: :suspended)
+
+    sign_out_request(access_token: access_token, refresh_token: refresh_token)
+
+    assert_response :unauthorized
+    assert_equal({ "errors" => [ { "code" => "unauthorized", "message" => "Unauthorized" } ] }, json)
+  end
+
   test "sign_out without refresh_token param returns unprocessable entity" do
     user = create(:user)
 

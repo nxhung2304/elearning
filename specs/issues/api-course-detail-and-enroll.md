@@ -1,6 +1,6 @@
 ## **Status:**
 - Review: Approved
-- PR: Todo
+- PR: #81 đã merge (2 endpoint) · PR tiếp theo cho lỗi user bị khoá: Todo
 
 ## Metadata
 - **Title:** API: Course detail + Enroll (mobile Course detail)
@@ -21,34 +21,45 @@ Thêm 2 endpoint Grape cho màn Course detail của mobile: `GET /api/v1/courses
 - [x] Section và lesson sắp theo `position`; ẩn section/lesson đã discard và lesson chưa publish; section không còn lesson nào vẫn trả với `lessons: []`.
 - [x] `enrolled` là `true` chỉ khi người dùng có enrollment `active` chưa discard với course đó.
 - [x] `POST /api/v1/courses/:id/enrollments`: tạo mới → `201`; đã `active` → `200` với cùng enrollment; đang `revoked`/`expired` → kích hoạt lại chính dòng đó, `201`. Body: `{ data: { id, course_id, status, enrolled_at } }`.
-- [x] Enroll course `price` > 0 vẫn được (giống web, chưa có thanh toán); role không có quyền tạo enrollment (teacher, user không active) → `403 forbidden`.
+- [x] Enroll course `price` > 0 vẫn được (giống web, chưa có thanh toán); role không có quyền tạo enrollment (teacher) → `403 forbidden`.
+- [x] User không active (`inactive`, `suspended`, `deleted`) mà token còn hạn → `401 unauthorized`, body giống sai token, ở mọi endpoint API cần đăng nhập; không tạo enrollment.
 - [x] Lỗi dùng format chung `{ "errors": [{ "code", "message" }] }`: thiếu/sai token → `401 unauthorized`; `:id` không phải số → `422 invalid_params`.
 - [x] Response mẫu lấy từ lần gọi thật được dán vào mục Samples (đủ các ca handoff yêu cầu, xem Notes).
 
 ---
 
 ## Implementation Checklist
-- [ ] `app/services/api/error_codes.rb` — thêm `not_found` (404) và `forbidden` (403).
-- [ ] `app/entities/` — entity cho course detail, section, lesson, enrollment.
-- [ ] `app/grape/api/v1/courses.rb` — `GET /:id`: tìm trong `Course.by_published`, không thấy → 404; eager load section/lesson đã lọc để tránh N+1; tính `enrolled`.
-- [x] `app/grape/api/base.rb` — `rescue_from` cho `RecordNotFound`, `AccessDenied`, `RecordInvalid` + helper `authorize!` (chạy thử bằng test tạm, uncommitted; chưa có test chính thức).
-- [ ] `app/grape/api/v1/enrollments.rb` (nested dưới course) — enroll theo logic `EnrollmentsController#create`, kiểm tra quyền bằng `Ability.new(current_user).can?(:create, enrollment)`; mount trong `v1/base.rb`.
-- [x] `app/entities/course_detail_entity.rb` — tách khỏi `CoursesEntity` (list chỉ giữ field của list; detail thêm `description`, `enrolled`, `sections`); xoá code debug ở `courses.rb` (uncommitted, đã chạy test tích hợp).
-- [x] `test/integration/api/v1/` — `course_detail_test.rb` và `enrollments_test.rb` phủ các Acceptance Criteria (83 test tích hợp pass, uncommitted).
-- [x] Chạy API thật, lấy response mẫu, dán vào mục Samples (`RAILS_ENV=test bin/rails api:samples`, uncommitted).
-- [ ] `bin/rubocop` và `bin/rails test` pass.
+- [x] `app/services/api/error_codes.rb` — thêm `not_found` (404) và `forbidden` (403).
+- [x] `app/entities/` — entity cho course detail, section, lesson, enrollment.
+- [x] `app/grape/api/v1/courses.rb` — `GET /:id`: tìm trong `Course.by_published`, không thấy → 404; eager load section/lesson để tránh N+1, lọc và sắp xếp trong entity; tính `enrolled`.
+- [x] `app/grape/api/base.rb` — `rescue_from` cho `RecordNotFound`, `AccessDenied`, `RecordInvalid` + helper `authorize!` (đã merge ở PR #81; test 404, 403, 422 nằm trong `enrollments_test.rb`).
+- [x] `app/grape/api/v1/enrollments.rb` (nested dưới course) — enroll theo logic `EnrollmentsController#create`, kiểm tra quyền bằng helper `authorize! :create, enrollment`; mount trong `v1/base.rb`.
+- [x] `app/entities/course_detail_entity.rb` — tách khỏi `CoursesEntity` (list chỉ giữ field của list; detail thêm `description`, `enrolled`, `sections`); xoá code debug ở `courses.rb` (đã merge ở PR #81).
+- [x] `test/integration/api/v1/` — `course_detail_test.rb` và `enrollments_test.rb` phủ các Acceptance Criteria (83 test tích hợp pass, đã merge ở PR #81).
+- [x] Chạy API thật, lấy response mẫu, dán vào mục Samples (`RAILS_ENV=test bin/rails api:samples`, đã merge ở PR #81).
+- [x] `bin/rubocop` và `bin/rails test` pass (chạy lại trên `main` `d429063`: 372 test pass, RuboCop không có lỗi).
+
+**Sửa lỗi user bị khoá không nhận JSON 401 chuẩn** ([plan](./api-course-detail-and-enroll/implement.md))
+- [x] `app/grape/api/base.rb` — `current_user` bắt `throw :warden` của Devise và trả `nil`, để `authenticate!` trả `401 unauthorized`.
+- Các test dưới đây so toàn bộ body 401 chuẩn `{ "errors": [{ "code": "unauthorized", "message": "Unauthorized" }] }`, không chỉ so code. Ít nhất một ca gửi header `Accept: application/json`.
+- [x] `test/integration/api/v1/course_detail_test.rb` — user `inactive`, `suspended` và `deleted` có token còn hạn → 401.
+- [x] `test/integration/api/v1/enrollments_test.rb` — user `inactive`, `suspended` và `deleted` có token còn hạn → 401, không tạo enrollment.
+- [x] `test/integration/api/v1/course_categories_test.rb` — một test user bị khoá có token còn hạn → 401.
+- [x] `test/integration/api/v1/courses_test.rb` — một test user bị khoá có token còn hạn gọi danh sách course → 401.
+- [x] `test/integration/api/v1/auth_test.rb` — một test user bị khoá có token còn hạn gọi sign-out → 401.
+- [x] `bin/rubocop` và `bin/rails test` pass sau khi sửa (381 test pass trên database test tạm; RuboCop không lỗi ở các file đã sửa).
 
 ---
 
 ## Flow
 ```
 POST /api/v1/courses/:id/enrollments
-    → authenticate! (401)
+    → authenticate! (401: thiếu/sai token, hoặc user không active)
     → Course.by_published.find_by(id) (404)
     → find_or_initialize enrollment(user, course)
         ├── đã active → 200, không đổi gì
         └── mới / revoked / expired → activate
-    → Ability can?(:create) (403)
+    → authorize! :create (403: teacher)
     → save → 201 / 422 validation_failed
 ```
 
@@ -67,10 +78,15 @@ POST /api/v1/courses/:id/enrollments
 - **`enrolled` chỉ tính `active`** — khớp `Course#enrollment_for` và rule đọc lesson trong `Ability`.
 - **Course có phí vẫn enroll được** — giữ giống web cho tới khi có Payment; phải chặn lại khi làm Payment.
 - **Xử lý lỗi tập trung trong `Api::Base`** — `rescue_from :all` từng biến mọi exception (kể cả `RecordNotFound`) thành 500. Đã thêm handler cho `ActiveRecord::RecordNotFound` (404 `not_found`), `CanCan::AccessDenied` (403 `forbidden`), `ActiveRecord::RecordInvalid` (422 `validation_failed`) và helper `authorize!`; endpoint dùng `find_by!`, `authorize!`, `save!` thay cho `error!` từng chỗ.
+- **User không active → 401, không phải 403** — Devise chặn user ngay ở bước xác thực, trước khi tới `Ability`. Áp dụng cho mọi endpoint API cần đăng nhập. Teacher enroll vẫn là 403.
 
 ---
 
 ## Notes
+- Đã sửa ở `current_user` trong `app/grape/api/base.rb`; mô tả dưới đây là hành vi trước khi sửa.
+- PR #81 còn thiếu một ca: user bị admin khoá khi token còn hạn (1 ngày, `config/initializers/devise.rb`) không nhận body lỗi chuẩn của API. Không có enrollment nào được tạo.
+  - Request không có header `Accept: application/json`: nhận 302 tới `/auth/sign_in`.
+  - Request có header đó (app mobile đang gửi, `elearning_mobile/lib/core/network/api_client.dart:42`): nhận 401 nhưng body là `{ "error": "..." }` của Devise.
 - `total_lessons` là cột teacher tự nhập, không đếm từ lesson, nên có thể khác số lesson trả về.
 - Enrollment `completed` cho ra `enrolled: false`, và enroll lại sẽ đưa nó về `active` (web cũng vậy). Cần xác nhận lại khi làm Course progress.
 - Samples cần có: detail có nhiều section (có lesson preview, lesson không preview, lesson không có `duration_seconds`) lúc chưa enroll và lúc đã enroll; course không có section; enroll mới; enroll khi đã enroll; 401; 404.
